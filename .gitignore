@@ -1,1 +1,6 @@
+# Auto generated
 .DS_Store
+.idea
+
+# Opencode
+opencode.json
