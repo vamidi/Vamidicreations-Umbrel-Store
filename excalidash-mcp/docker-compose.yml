@@ -1,20 +1,27 @@
 version: "3.7"
 
 services:
-  excalidash-mcp:
+  app_proxy:
+    environment:
+      APP_HOST: vamidicreations-excalidash-mcp_web_1
+      APP_PORT: 8080
+
+  web:
     image: ghcr.io/vamidi/excalidash-mcp:sha-4daa88e
-    container_name: excalidash-mcp
-    user: "1000:1000"
-    init: true
     restart: unless-stopped
-    ports:
-      - "${MCP_HTTP_HOST:-127.0.0.1}:${MCP_PORT:-9003}:8080"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    read_only: true
-    tmpfs:
-      - /tmp
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
+    init: true
+    user: "1000:1000"
+    environment:
+      EXCALIDASH_URL: http://host.docker.internal:6767
+      EXCALIDASH_API_KEY: replace-with-your-api-key
+      MCP_HTTP_HOST: 127.0.0.1
+      # Optional: drawing to select when a session starts.
+      EXCALIDASH_DRAWING_ID:
+      # Optional: host port that Compose publishes on 127.0.0.1.
+      MCP_PORT: 9003
+      # Optional: largest accepted HTTP request body in bytes (default 10 MiB).
+      MCP_MAX_BODY_BYTES: 10485760
+      # Optional: most concurrent MCP sessions (default 64).
+      MCP_MAX_SESSIONS: 64
+      # Optional: idle session timeout in milliseconds (default 30 minutes).
+      MCP_SESSION_IDLE_MS: 1800000
