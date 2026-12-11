@@ -9,6 +9,6 @@ services:
       APP_PORT: 9003
     
   server:
-    image: ghrc.io/vamidi/excalidash-mcp:latest
+    image: ghcr.io/vamidi/excalidash-mcp:sha-4daa88e
     user: "1000:1000"
     init: true
