@@ -1,5 +1,5 @@
 manifestVersion: 1
-id: excalidash-mcp
+id: vamidicreations-excalidash-mcp
 name: Excalidash MCP
 tagline: An MCP server that lets AI agents read and edit drawings on a self-hosted ExcaliDash instance.
 icon: https://svgur.com/i/mvA.svg

@@ -1,13 +1,68 @@
 ## Vamidicreations Apps - Unofficial UmbrelOS App Store
 
+Add this repository in umbrelOS under:
+
+`App Store -> Community app stores`
+
+Store URL:
+
+`https://github.com/vamidi/Vamidicreations-Umbrel-Store`
+
+## Store Identity
+
+| Field | Value |
+|-------|-------|
+| Store id | `vamidicreations` |
+| Apps | `excalidash-mcp` |
+| Published ports | `excalidash-mcp` -> `8080` |
+
+Per Umbrel community store rules, each app folder name must match its
+`umbrel-app.yml` `id`, and each `id` must start with the store id.
+
+## Install Prerequisites
+
+- `excalidash-mcp`: `ghcr.io/vamidi/excalidash-mcp` must be public or otherwise anonymously pullable by the Umbrel host.
+
+## Packaging Source Repos
+
+| App folder | Packaging + CI + image builds |
+|------------|-------------------------------|
+| `hexcalidash-mcp/` | [vamidi/ghcr.io/vamidi/excalidash-mcp:sha-4daa88e](https://github.com/vamidi/excalidash-mcp) |
+
+Copy packaging from those repos into this store when you cut a release. See
+`docs/RELEASE_CHECKLIST.md`.
+
+## CI
+
+`.github/workflows/release.yml` validates `umbrel-app-store.yml`, every app manifest,
+and YAML parsing of all `docker-compose.yml` files. Full `docker compose config`
+is intentionally skipped because Umbrel injects `app_proxy`.
+
+## Device Testing
+
+Follow `docs/UMBREL_DEVICE_TESTING.md`. Record real-device outcomes in the table
+below after testing.
+
+## Tested On umbrelOS
+
+| Date | Environment | umbrelOS version | Apps verified | Notes |
+|------|-------------|------------------|---------------|-------|
+| 2026-04-02 | Physical Umbrel on LAN (`umbrel.local`) | 1.5 | Store listing: Hermes Gateway, OpenCode | Community store listing verified on-device. Restart, reinstall, and persistence were not exercised in that pass. |
+| 2026-04-03 | Workstation packaging and CI | - | `harmalh-opencode` synced to v0.2.1 and `harmalh-worldmonitor` synced to digest-pinned GHCR images | Native Umbrel installs were not re-run in that pass. Refresh the community store on-device and follow the device-testing checklist before relying on those builds. |
+
+## Official Umbrel App Store
+
+Official submissions still go through `getumbrel/umbrel-apps`. See
+`docs/OFFICIAL_SUBMISSION.md`.
+
 This repository is a template to create an Umbrel Community App Store. These additional app stores allow developers to distribute applications without submitting to the [Official Umbrel App Store](https://github.com/getumbrel/umbrel-apps).
 
 ## How to use:
 
 1. Start by clicking the "Use this template" button located above.
 2. Assign an ID and name to your app store within the `umbrel-app-store.yml` file. This file specifies two important attributes:
-    - `id` - Acts as a unique prefix for every app within your Community App Store. You must start your application's ID with your app store's ID. For instance, in this template, the app store ID is `sparkles`, and there's an app named `hello world`. Consequently, the app's ID should be: `excalidash-mcp`.
-    - `name` - This is the name of the Community App Store displayed in the umbrelOS UI.
+   - `id` - Acts as a unique prefix for every app within your Community App Store. You must start your application's ID with your app store's ID. For instance, in this template, the app store ID is `sparkles`, and there's an app named `hello world`. Consequently, the app's ID should be: `excalidash-mcp`.
+   - `name` - This is the name of the Community App Store displayed in the umbrelOS UI.
 3. Change the name of the `excalidash-mcp` folder to match your app's ID. The app ID is for you to decide. For example, if your app store ID is `whistles`, and your app is named My Video Downloader, you could set its app ID to `whistles-my-video-downloader`, and rename the folder accordingly.
 4. Next, enter your app's listing details in the `whistles-my-video-downloader/umbrel-app.yml`. These are displayed in the umbrelOS UI.
 5. Include the necessary Docker services in `whistles-my-video-downloader/docker-compose.yml`.
