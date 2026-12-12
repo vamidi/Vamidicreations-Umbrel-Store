@@ -1,48 +1,23 @@
 manifestVersion: 1
-id: vamidicreations-excalidash-mcp
-name: Excalidash MCP
-tagline: An MCP server that lets AI agents read and edit drawings on a self-hosted ExcaliDash instance.
+id: sparkles-hello-world
+name: Hello World
+tagline: Replace this tagline with your app's tagline
 icon: https://svgur.com/i/mvA.svg
 category: Development
 version: "1.0.0"
-port: 9003
+port: 4000
 description: >-
-    
-    An MCP server that lets AI agents read and edit drawings on a self-hosted [ExcaliDash](https://github.com/ZimengXiong/ExcaliDash) instance. It runs over stdio or Streamable HTTP and talks to the drawing REST API of stable ExcaliDash releases.
-    
-    Agents send semantic operations such as "add a labeled rectangle" or "connect A to B". The server applies them to the drawing and saves the result only if the drawing has not changed since it was read.
-    
-    This is an independent adapter, not part of the ExcaliDash project.
-    
-  What it does
-  
-  - Lists drawings and searches them by name.
-  - Creates empty drawings.
-  - Summarizes a drawing as text: bounds, element types, groups, one line per element, arrows as `"A" → "B"`, and layout warnings.
-  - Returns the raw JSON of one element and its bound children.
-  - Applies up to 50 operations as one batch. If any operation fails, nothing is saved.
-  - Retries a batch on a fresh copy of the drawing when another editor saved first. It gives up after three save attempts.
-  - Keeps the selected drawing per MCP session.
-    
-    Open ExcaliDash editors receive each save, because ExcaliDash pushes saved scenes to them.
-    
-    ## Create an API key
-    
-    1. In ExcaliDash, open **Settings > API Keys**.
-    2. Enter a name.
-    3. Select `Read drawings` and `Write drawings`.
-    4. Create the key and copy it. ExcaliDash shows the full key only once.
-    
-    The server does not use the collection scopes.
-  
-  Go to https://github.com/chlee1001/excalidash-mcp for more information
+  Add your app's description here.
 
-developer: Vamidicreations
-website: https://vamidicreations.nl
-submitter: Vamidicreations
-submission: https://github.com/vamidi/excalidash-mcp
-repo: https://github.com/vamidi/excalidash-mcp
-support: https://github.com/vamidi/excalidash-mcp/issues
+
+  You can also add newlines!
+
+developer: Umbrel
+website: https://umbrel.com
+submitter: Umbrel
+submission: https://github.com/getumbrel/umbrel-hello-world-app
+repo: https://github.com/getumbrel/umbrel-hello-world-app
+support: https://github.com/getumbrel/umbrel-hello-world-app/issues
 gallery:
   - https://i.imgur.com/yyVG0Jb.jpeg
   - https://i.imgur.com/yyVG0Jb.jpeg
