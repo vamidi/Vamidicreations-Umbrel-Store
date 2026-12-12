@@ -3,8 +3,16 @@ version: "3.7"
 services:
   app_proxy:
     environment:
-      APP_HOST: vamidicreations-excalidash-mcp_excalidash-mcp_1
-      APP_PORT: 80
+      APP_HOST: vamidicreations-excalidash-mcp_web_1
+      APP_PORT: 8080
+
+  web:
+    image: nginx:1.25-alpine
+    restart: on-failure
+    init: true
+    volumes:
+      - ${APP_DATA_DIR}/www:/usr/share/nginx/html:ro
+
 
   excalidash-mcp:
     image: ghcr.io/vamidi/excalidash-mcp:sha-4daa88e
