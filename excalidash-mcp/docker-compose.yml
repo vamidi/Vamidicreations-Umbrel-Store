@@ -4,11 +4,11 @@ services:
   app_proxy:
     environment:
       APP_HOST: vamidicreations-excalidash-mcp_web_1
-      APP_PORT: 8080
+      APP_PORT: 80
 
-  web:
+  excalidash-mcp:
     image: ghcr.io/vamidi/excalidash-mcp:sha-4daa88e
-    restart: unless-stopped
+    restart: on-failure
     init: true
     user: "1000:1000"
     environment:
