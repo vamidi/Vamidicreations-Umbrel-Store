@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     branches:
-      - main
+      - master
     tags:
       - "v*"
   workflow_dispatch:
@@ -65,8 +65,9 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          # Lowercase owner/repository, e.g. ghcr.io/vamidi/excalidash-mcp.
-          images: ghcr.io/${{ github.repository }}
+          # Keep the published package name stable across repository renames;
+          # the Umbrel manifests pull ghcr.io/<owner>/excalidash-mcp.
+          images: ghcr.io/${{ github.repository_owner }}/excalidash-mcp
           tags: |
             type=semver,pattern={{version}}
             type=sha,format=short

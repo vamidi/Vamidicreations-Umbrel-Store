@@ -264,6 +264,8 @@ An `add_shape` with a `ref` lets later operations in the same batch use that `re
 | `MCP_MAX_BODY_BYTES`    | No       | `10485760` | Largest accepted HTTP request body, in bytes.                                       |
 | `MCP_MAX_SESSIONS`      | No       | `64`       | Most concurrent MCP sessions. Further sessions get HTTP 429.                        |
 | `MCP_SESSION_IDLE_MS`   | No       | `1800000`  | Time in milliseconds before an idle session is closed.                              |
+| `MCP_ALLOWED_HOSTS`     | No       | localhost  | Comma-separated `Host` hostnames (no ports). A single `*` disables the check.       |
+| `MCP_ALLOWED_ORIGINS`   | No       | localhost  | Comma-separated `Origin` hostnames (no ports). A single `*` disables the check.     |
 | `MCP_PORT`              | No       | `9003`     | Host port that Compose publishes on `127.0.0.1`.                                    |
 
 ## Security
@@ -271,6 +273,8 @@ An `add_shape` with a `ref` lets later operations in the same batch use that `re
 The HTTP endpoint has no authentication of its own. Anyone who can reach it can read and edit every drawing the API key can. Keep it on `127.0.0.1`, as the Compose file does, or behind a proxy that authenticates users. Do not publish it on a LAN address such as `0.0.0.0:9003:8080`.
 
 The server checks the `Host` and `Origin` headers on `/mcp`. That check stops DNS rebinding from a browser. It does not stop a client that connects directly, because that client can send any `Host` value.
+
+By default the check accepts only `localhost`, `127.0.0.1`, and `[::1]`. Behind a reverse proxy or on a LAN, add the names clients use, for example `MCP_ALLOWED_HOSTS=umbrel.local,192.168.0.10`. Setting `MCP_ALLOWED_HOSTS=*` or `MCP_ALLOWED_ORIGINS=*` turns that guard off completely; only do that when a trusted proxy is the sole way in.
 
 The API key can read and change every drawing its owner has.
 
@@ -326,6 +330,16 @@ Call `select_drawing` after `list_drawings`, or pass `drawingId` to the tool.
 ### The container cannot reach ExcaliDash
 
 `EXCALIDASH_URL` probably points to `localhost`. Inside the container, use `http://host.docker.internal:6767` for a service on the same host.
+
+### "Invalid Host" or "Invalid Origin" behind a proxy
+
+The request reached the server with a `Host` header it does not trust, such as `192.168.0.10` or `umbrel.local`. Add that hostname to `MCP_ALLOWED_HOSTS`, and the page origin hostname to `MCP_ALLOWED_ORIGINS` when a browser sends the request:
+
+```bash
+MCP_ALLOWED_HOSTS=umbrel.local,192.168.0.10
+```
+
+Hostnames are compared without ports. Use `*` only when a trusted proxy is the only route to the container.
 
 ### Port 9003 is already in use
 

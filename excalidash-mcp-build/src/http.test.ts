@@ -196,3 +196,119 @@ test("abandoned MCP sessions are capped instead of accumulating", async () => {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
+
+const rawRequest = (
+  port: number,
+  headers: string,
+): Promise<string> =>
+  new Promise((resolve) => {
+    const socket = net.connect(port, "127.0.0.1", () => {
+      socket.write(`GET /mcp HTTP/1.1\r\n${headers}Connection: close\r\n\r\n`);
+    });
+    let data = "";
+    socket.on("data", (chunk) => {
+      data += chunk;
+    });
+    socket.on("close", () => resolve(data));
+    socket.on("error", () => resolve("socket-error"));
+    setTimeout(() => {
+      socket.destroy();
+      resolve("timeout");
+    }, 2000);
+  });
+
+test("hostnames outside the allowlist are rejected with 403", async () => {
+  const server = await startHttpServer({
+    EXCALIDASH_URL: "http://127.0.0.1:1",
+    EXCALIDASH_API_KEY: "host-probe-key",
+    MCP_HTTP_HOST: "127.0.0.1",
+    MCP_HTTP_PORT: "0",
+  });
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+
+  try {
+    const rejected = await rawRequest(address.port, "Host: 192.168.0.165:9003\r\n");
+    assert.match(rejected, /^HTTP\/1\.1 403 /);
+    assert.match(rejected, /Invalid Host: 192\.168\.0\.165/);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test("MCP_ALLOWED_HOSTS accepts LAN hostnames and * disables the check", async () => {
+  const allowed = await startHttpServer({
+    EXCALIDASH_URL: "http://127.0.0.1:1",
+    EXCALIDASH_API_KEY: "host-probe-key",
+    MCP_HTTP_HOST: "127.0.0.1",
+    MCP_HTTP_PORT: "0",
+    MCP_ALLOWED_HOSTS: "umbrel.local, 192.168.0.165",
+  });
+  const allowedAddress = allowed.address();
+  assert.ok(allowedAddress && typeof allowedAddress === "object");
+
+  const wildcard = await startHttpServer({
+    EXCALIDASH_URL: "http://127.0.0.1:1",
+    EXCALIDASH_API_KEY: "host-probe-key",
+    MCP_HTTP_HOST: "127.0.0.1",
+    MCP_HTTP_PORT: "0",
+    MCP_ALLOWED_HOSTS: "*",
+  });
+  const wildcardAddress = wildcard.address();
+  assert.ok(wildcardAddress && typeof wildcardAddress === "object");
+
+  try {
+    // Past the host guard, a GET without a session is answered with 400.
+    for (const [port, host] of [
+      [allowedAddress.port, "192.168.0.165:9003"],
+      [allowedAddress.port, "umbrel.local:9003"],
+      [wildcardAddress.port, "anything.example:9003"],
+    ] as const) {
+      const response = await rawRequest(port, `Host: ${host}\r\n`);
+      assert.match(response, /^HTTP\/1\.1 400 /);
+      assert.doesNotMatch(response, /Invalid Host/);
+    }
+  } finally {
+    await new Promise<void>((resolve) => allowed.close(() => resolve()));
+    await new Promise<void>((resolve) => wildcard.close(() => resolve()));
+  }
+});
+
+test("MCP_ALLOWED_ORIGINS gates browser requests", async () => {
+  const server = await startHttpServer({
+    EXCALIDASH_URL: "http://127.0.0.1:1",
+    EXCALIDASH_API_KEY: "origin-probe-key",
+    MCP_HTTP_HOST: "127.0.0.1",
+    MCP_HTTP_PORT: "0",
+  });
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+
+  const allowed = await startHttpServer({
+    EXCALIDASH_URL: "http://127.0.0.1:1",
+    EXCALIDASH_API_KEY: "origin-probe-key",
+    MCP_HTTP_HOST: "127.0.0.1",
+    MCP_HTTP_PORT: "0",
+    MCP_ALLOWED_ORIGINS: "umbrel.local",
+  });
+  const allowedAddress = allowed.address();
+  assert.ok(allowedAddress && typeof allowedAddress === "object");
+
+  try {
+    const rejected = await rawRequest(
+      address.port,
+      "Host: localhost\r\nOrigin: http://umbrel.local:9003\r\n",
+    );
+    assert.match(rejected, /^HTTP\/1\.1 403 /);
+    assert.match(rejected, /Invalid Origin: umbrel\.local/);
+
+    const passed = await rawRequest(
+      allowedAddress.port,
+      "Host: localhost\r\nOrigin: http://umbrel.local:9003\r\n",
+    );
+    assert.match(passed, /^HTTP\/1\.1 400 /);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await new Promise<void>((resolve) => allowed.close(() => resolve()));
+  }
+});

@@ -10,9 +10,9 @@ import {
 import type { Socket } from "node:net";
 import { isInitializeRequest } from "@modelcontextprotocol/server";
 import {
-  localhostHostValidation,
-  localhostOriginValidation,
+  hostHeaderValidation,
   NodeStreamableHTTPServerTransport,
+  originValidation,
 } from "@modelcontextprotocol/node";
 import { configFromEnv, ExcaliDashClient } from "./excalidash.js";
 import { createServer as createMcpServer } from "./index.js";
@@ -22,6 +22,10 @@ const DEFAULT_MAX_BODY_BYTES = 10 * 1024 * 1024;
 const DEFAULT_MAX_SESSIONS = 64;
 const DEFAULT_SESSION_IDLE_MS = 30 * 60 * 1000;
 const SWEEP_INTERVAL_MS = 60 * 1000;
+const LOCALHOST_HOSTNAMES = ["localhost", "127.0.0.1", "[::1]"];
+
+/** Hostnames the guards accept. `*` turns the guard off. */
+type HostnameAllowlist = string[] | "*";
 
 type HttpConfig = {
   host: string;
@@ -29,6 +33,8 @@ type HttpConfig = {
   maxBodyBytes: number;
   maxSessions: number;
   sessionIdleMs: number;
+  allowedHosts: HostnameAllowlist;
+  allowedOrigins: HostnameAllowlist;
 };
 
 const positiveInteger = (
@@ -53,6 +59,26 @@ const portNumber = (value: string | undefined, fallback: number): number => {
   return parsed;
 };
 
+/**
+ * Comma-separated hostnames from an environment variable. Ports are not part
+ * of the comparison, so entries are hostnames only (IPv6 addresses keep their
+ * brackets). A single `*` entry disables the check.
+ */
+export const hostnameAllowlist = (
+  value: string | undefined,
+  fallback: string[],
+): HostnameAllowlist => {
+  const raw = value?.trim();
+  if (!raw) return fallback;
+  const entries = raw
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== "");
+  if (entries.length === 0) return fallback;
+  if (entries.includes("*")) return "*";
+  return entries;
+};
+
 export const httpConfigFromEnv = (
   env: NodeJS.ProcessEnv = process.env,
 ): HttpConfig => ({
@@ -72,6 +98,11 @@ export const httpConfigFromEnv = (
     env.MCP_SESSION_IDLE_MS,
     DEFAULT_SESSION_IDLE_MS,
     "MCP_SESSION_IDLE_MS",
+  ),
+  allowedHosts: hostnameAllowlist(env.MCP_ALLOWED_HOSTS, LOCALHOST_HOSTNAMES),
+  allowedOrigins: hostnameAllowlist(
+    env.MCP_ALLOWED_ORIGINS,
+    LOCALHOST_HOSTNAMES,
   ),
 });
 
@@ -127,8 +158,20 @@ export const startHttpServer = async (
   const httpConfig = httpConfigFromEnv(env);
   const client = new ExcaliDashClient(excalidashConfig);
   const sessions = new Map<string, SessionEntry>();
-  const validateHost = localhostHostValidation();
-  const validateOrigin = localhostOriginValidation();
+  const validateHost =
+    httpConfig.allowedHosts === "*"
+      ? (): boolean => true
+      : hostHeaderValidation(httpConfig.allowedHosts);
+  const validateOrigin =
+    httpConfig.allowedOrigins === "*"
+      ? (): boolean => true
+      : originValidation(httpConfig.allowedOrigins);
+
+  if (httpConfig.allowedHosts === "*" || httpConfig.allowedOrigins === "*") {
+    console.warn(
+      "Host/Origin header validation is disabled; expose this endpoint only behind a trusted proxy.",
+    );
+  }
 
   const closeSession = (id: string): void => {
     const entry = sessions.get(id);

@@ -13,14 +13,19 @@ services:
     user: "1000:1000"
     init: true
     restart: unless-stopped
+    extra_hosts:
+      # Lets the container reach ExcaliDash running on the Umbrel host.
+      - "host.docker.internal:host-gateway"
     environment:
       EXCALIDASH_URL: http://host.docker.internal:6767
       EXCALIDASH_API_KEY: replace-with-your-api-key
-      MCP_HTTP_HOST: 127.0.0.1
+      # Umbrel's app_proxy is the only way in, and it forwards the client's
+      # Host header (umbrel.local, the LAN IP, or a Tailscale name), so accept
+      # any Host here. Origin validation stays on and still blocks browsers.
+      MCP_HTTP_HOST: 0.0.0.0
+      MCP_ALLOWED_HOSTS: "*"
       # Optional: drawing to select when a session starts.
       EXCALIDASH_DRAWING_ID:
-      # Optional: host port that Compose publishes on 127.0.0.1.
-      MCP_PORT: 9003
       # Optional: largest accepted HTTP request body in bytes (default 10 MiB).
       MCP_MAX_BODY_BYTES: 10485760
       # Optional: most concurrent MCP sessions (default 64).
