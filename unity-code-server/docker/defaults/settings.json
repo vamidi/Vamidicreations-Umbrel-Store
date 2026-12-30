@@ -1,0 +1,41 @@
+{
+  "dotrush.roslyn.projectOrSolutionFiles": [
+    "__UNITY_PROJECT_MOUNT__/TemporalDefenders.Core.csproj",
+    "__UNITY_PROJECT_MOUNT__/TemporalDefenders.Gameplay.csproj",
+    "__UNITY_PROJECT_MOUNT__/TemporalDefenders.UI.csproj",
+    "__UNITY_PROJECT_MOUNT__/TemporalDefenders.Editor.csproj",
+    "__UNITY_PROJECT_MOUNT__/TemporalDefenders.Core.Tests.csproj",
+    "__UNITY_PROJECT_MOUNT__/TemporalDefenders.Tests.EditMode.csproj",
+    "__UNITY_PROJECT_MOUNT__/Assembly-CSharp.csproj",
+    "__UNITY_PROJECT_MOUNT__/Assembly-CSharp-Editor.csproj"
+  ],
+  "dotrush.roslyn.restoreProjectsBeforeLoading": true,
+  "dotrush.roslyn.compileProjectsAfterLoading": true,
+  "dotrush.roslyn.skipUnrecognizedProjects": true,
+  "files.exclude": {
+    "**/Library": true,
+    "**/Temp": true,
+    "**/Logs": true,
+    "**/obj": true,
+    "**/bin": true
+  },
+  "search.exclude": {
+    "**/Library": true,
+    "**/Temp": true,
+    "**/Logs": true,
+    "**/obj": true,
+    "**/bin": true
+  },
+  "files.watcherExclude": {
+    "**/Library/**": true,
+    "**/Temp/**": true,
+    "**/Logs/**": true,
+    "**/obj/**": true,
+    "**/bin/**": true,
+    "**/.git/objects/**": true
+  },
+  "workbench.startupEditor": "none",
+  "security.workspace.trust.enabled": false,
+  "telemetry.telemetryLevel": "off",
+  "editor.inlayHints.enabled": "offUnlessPressed"
+}

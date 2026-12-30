@@ -1,0 +1,10 @@
+.git
+.github
+.gitignore
+.gitattributes
+.env
+.env.example
+config
+unity-refs
+scripts
+*.md

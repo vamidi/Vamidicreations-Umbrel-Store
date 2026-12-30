@@ -1,0 +1,5 @@
+# Local secrets and generated state
+.env
+config/
+unity-refs/
+scripts/fix-docker.log

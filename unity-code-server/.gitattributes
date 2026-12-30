@@ -1,0 +1,8 @@
+# Linux files baked into the image must keep LF line endings even on Windows checkouts.
+Dockerfile text eol=lf
+docker/UnityLinuxFix.targets text eol=lf
+docker/defaults/settings.json text eol=lf
+docker/custom-cont-init.d/* text eol=lf
+# CI runs these on Linux.
+*.sh text eol=lf
+.github/workflows/*.yml text eol=lf

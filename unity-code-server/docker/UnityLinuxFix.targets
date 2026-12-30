@@ -1,0 +1,70 @@
+<Project>
+  <!--
+    UnityLinuxFix.targets
+
+    This file is injected into every MSBuild project evaluated inside the container
+    through the CustomAfterMicrosoftCommonTargets environment variable (set in the
+    Dockerfile). It never touches the generated *.csproj files on disk.
+
+    Unity, running on Windows, generates *.csproj files with absolute Windows paths:
+
+      C:\Program Files\Unity\Hub\Editor\<version>\Editor\Data\...   (Unity reference DLLs, analyzers)
+      D:\...\<UnityProject>\Library\PackageCache\...                 (package analyzers)
+      C:\Program Files\Microsoft Visual Studio\...                   (Visual Studio Unity analyzers)
+
+    Inside the Linux container the Unity editor data lives under
+    /opt/unity/<version>/Editor/Data and the project lives under /projects/<name>,
+    so those absolute paths cannot be resolved. The targets below rewrite the
+    paths at build time for Reference.HintPath and Analyzer items. Analyzers
+    that do not exist on Linux (for example the Visual Studio ones) are dropped.
+  -->
+  <PropertyGroup>
+    <UnityEditorVersion Condition="'$(UNITY_EDITOR_VERSION)' != ''">$(UNITY_EDITOR_VERSION)</UnityEditorVersion>
+    <UnityEditorVersion Condition="'$(UnityEditorVersion)' == ''">6000.5.11f1</UnityEditorVersion>
+
+    <UnityEditorWindowsBase Condition="'$(UNITY_EDITOR_WINDOWS_BASE)' != ''">$(UNITY_EDITOR_WINDOWS_BASE)</UnityEditorWindowsBase>
+    <UnityEditorWindowsBase Condition="'$(UnityEditorWindowsBase)' == ''">C:\Program Files\Unity\Hub\Editor</UnityEditorWindowsBase>
+
+    <UnityEditorLinuxBase Condition="'$(UNITY_EDITOR_LINUX_BASE)' != ''">$(UNITY_EDITOR_LINUX_BASE)</UnityEditorLinuxBase>
+    <UnityEditorLinuxBase Condition="'$(UnityEditorLinuxBase)' == ''">/opt/unity</UnityEditorLinuxBase>
+
+    <!-- Windows prefixes seen in the csproj files: forward slashes -> backslashes, no trailing slash.
+         Built with '/' first and converted in a final step on purpose: on Linux, MSBuild turns a
+         literal backslash directly in front of a property expansion ("\$(Prop)") into '/', which
+         would produce a mixed prefix such as "...\Editor/6000.5.11f1\Editor\Data" that never
+         matches the HintPaths written by Unity. -->
+    <_UnityWinDataRootForward>$([System.String]::Copy('$(UnityEditorWindowsBase)').Replace('\', '/').TrimEnd('/'))/$(UnityEditorVersion)/Editor/Data</_UnityWinDataRootForward>
+    <_UnityWinDataRoot>$([System.String]::Copy('$(_UnityWinDataRootForward)').Replace('/', '\'))</_UnityWinDataRoot>
+    <_UnityWinProjectRoot>$([System.String]::Copy('$(UNITY_HOST_PROJECT_ROOT)').Replace('/', '\').TrimEnd('\'))</_UnityWinProjectRoot>
+    <_UnityWinProjectRoot Condition="'$(_UnityWinProjectRoot)' == ''">__UNSET_HOST_PROJECT_ROOT__</_UnityWinProjectRoot>
+
+    <!-- Linux targets: forward slashes, no trailing slash -->
+    <_UnityLinuxDataRoot>$([System.String]::Copy('$(UnityEditorLinuxBase)').Replace('\', '/').TrimEnd('/'))/$(UnityEditorVersion)/Editor/Data</_UnityLinuxDataRoot>
+    <_UnityLinuxProjectRoot>$([System.String]::Copy('$(MSBuildProjectDirectory)').Replace('\', '/').TrimEnd('/'))</_UnityLinuxProjectRoot>
+  </PropertyGroup>
+
+  <!-- Rewrite Reference HintPaths before the assembly resolver runs -->
+  <Target Name="_UnityLinuxFixReferenceHintPaths" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Condition="'%(Reference.HintPath)' != ''">
+        <HintPath>$([System.String]::Copy('%(Reference.HintPath)').Replace('$(_UnityWinDataRoot)', '$(_UnityLinuxDataRoot)').Replace('$(_UnityWinProjectRoot)', '$(_UnityLinuxProjectRoot)').Replace('\', '/'))</HintPath>
+      </Reference>
+    </ItemGroup>
+  </Target>
+
+  <!-- Rewrite analyzer paths and drop the ones that do not exist in the container -->
+  <Target Name="_UnityLinuxFixAnalyzers" BeforeTargets="CoreCompile" Condition="'@(Analyzer)' != ''">
+    <ItemGroup>
+      <!-- Compute the container path in custom metadata, then rebuild the item identities from it -->
+      <Analyzer>
+        <_UnityLinuxIdentity>$([System.String]::Copy('%(Analyzer.Identity)').Replace('$(_UnityWinDataRoot)', '$(_UnityLinuxDataRoot)').Replace('$(_UnityWinProjectRoot)', '$(_UnityLinuxProjectRoot)').Replace('\', '/'))</_UnityLinuxIdentity>
+      </Analyzer>
+      <_UnityLinuxAnalyzer Include="@(Analyzer->'%(_UnityLinuxIdentity)')" />
+      <!-- Drops Visual Studio analyzers and any other file that only exists on the Windows host -->
+      <_UnityLinuxAnalyzer Remove="@(_UnityLinuxAnalyzer)" Condition="!Exists('%(Identity)')" />
+      <Analyzer Remove="@(Analyzer)" />
+      <Analyzer Include="@(_UnityLinuxAnalyzer)" />
+      <_UnityLinuxAnalyzer Remove="@(_UnityLinuxAnalyzer)" />
+    </ItemGroup>
+  </Target>
+</Project>

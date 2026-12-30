@@ -1,0 +1,63 @@
+#!/usr/bin/with-contenv bash
+# Runs on every container start, as root, before code-server is launched
+# (linuxserver custom-cont-init.d mechanism).
+#
+#   1. Seeds /config/data/User/settings.json on the first start; settings edited
+#      later through the UI are kept.
+#   2. Installs the bundled DotRush VSIX into /config/extensions the first time
+#      (the /config bind mount hides anything baked under /config in the image).
+set -euo pipefail
+
+BAKED_DIR="${CODE_SERVER_BAKED_DIR:-/opt/code-server/extensions}"
+EXTENSIONS_DIR="/config/extensions"
+SETTINGS_TEMPLATE="/opt/code-server/defaults/settings.json"
+SETTINGS_FILE="/config/data/User/settings.json"
+PROJECT_MOUNT="${UNITY_PROJECT_MOUNT:-/projects/temporal-defenders}"
+DOTRUSH_VERSION="${DOTRUSH_VERSION:-26.11.307}"
+DOTRUSH_VSIX="${BAKED_DIR}/nromanov.dotrush-${DOTRUSH_VERSION}.vsix"
+DOTRUSH_DIR="${EXTENSIONS_DIR}/nromanov.dotrush-${DOTRUSH_VERSION}"
+CODE_SERVER_BIN="${CODE_SERVER_BIN:-/app/code-server/bin/code-server}"
+INSTALL_DATA_DIR="/tmp/code-server-install"
+
+as_abc() {
+    if [ "$(id -u)" = "0" ]; then
+        s6-setuidgid abc "$@"
+    else
+        "$@"
+    fi
+}
+
+echo "[unity-code-server] preparing /config"
+
+as_abc mkdir -p "$EXTENSIONS_DIR" /config/data/User /config/workspace
+
+# 1. Seed settings.json only when it does not exist yet.
+if [ ! -f "$SETTINGS_FILE" ]; then
+    echo "[unity-code-server] seeding settings.json for project mount: $PROJECT_MOUNT"
+    sed "s|__UNITY_PROJECT_MOUNT__|${PROJECT_MOUNT}|g" "$SETTINGS_TEMPLATE" \
+        | as_abc tee "$SETTINGS_FILE" >/dev/null
+fi
+
+# 2. Install the bundled extension (skipped once this version is installed).
+#    A throwaway user-data-dir is used so the installer cannot touch /config/data.
+if [ -d "$DOTRUSH_DIR" ]; then
+    echo "[unity-code-server] DotRush ${DOTRUSH_VERSION} already installed"
+elif [ -f "$DOTRUSH_VSIX" ]; then
+    echo "[unity-code-server] installing DotRush ${DOTRUSH_VERSION} into $EXTENSIONS_DIR"
+    rm -rf "$INSTALL_DATA_DIR"
+    if ! as_abc "$CODE_SERVER_BIN" \
+        --extensions-dir "$EXTENSIONS_DIR" \
+        --user-data-dir "$INSTALL_DATA_DIR" \
+        --disable-telemetry \
+        --install-extension "$DOTRUSH_VSIX"; then
+        echo "[unity-code-server] WARNING: DotRush installation failed; install it from the Extensions view" >&2
+    fi
+    rm -rf "$INSTALL_DATA_DIR"
+else
+    echo "[unity-code-server] WARNING: bundled extension not found: $DOTRUSH_VSIX" >&2
+fi
+
+# 3. Make sure the code-server user (abc) owns what we just created.
+if [ "$(id -u)" = "0" ]; then
+    chown -R abc:abc "$EXTENSIONS_DIR" /config/data 2>/dev/null || true
+fi

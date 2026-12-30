@@ -1,0 +1,54 @@
+# Optional convenience wrapper around the image.
+#
+#   docker compose build      # builds unity-code-server:latest from ./Dockerfile
+#   docker compose up -d      # starts it with the values from ./.env
+#
+# Values come from .env (see .env.example). The image itself has no host-specific
+# configuration baked in; everything host-specific is passed here at run time.
+
+services:
+  code-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        DOTNET_CHANNEL: "${DOTNET_CHANNEL:-10.0}"
+        DOTRUSH_VERSION: "${DOTRUSH_VERSION:-26.11.307}"
+        DOTRUSH_SHA256: "${DOTRUSH_SHA256:-daaed53ff0d8de2bd2e7feeea845a4bfe40790800969657b8dbd6a311378e1d3}"
+        UNITY_CLI_VERSION: "${UNITY_CLI_VERSION:-1.4.0}"
+    image: unity-code-server:latest
+    container_name: unity-code-server
+    environment:
+      PUID: "${PUID:-1000}"
+      PGID: "${PGID:-1000}"
+      TZ: "${TZ:-Etc/UTC}"
+      PASSWORD: "${CODE_SERVER_PASSWORD:?set CODE_SERVER_PASSWORD in .env}"
+      DEFAULT_WORKSPACE: "/projects/${UNITY_PROJECT_DIRNAME:-temporal-defenders}"
+      # Used by the first-run init script to fill settings.json.
+      UNITY_PROJECT_MOUNT: "/projects/${UNITY_PROJECT_DIRNAME:-temporal-defenders}"
+      # Used by UnityLinuxFix.targets to map Windows paths to container paths.
+      UNITY_EDITOR_VERSION: "${UNITY_EDITOR_VERSION:-6000.5.11f1}"
+      UNITY_EDITOR_WINDOWS_BASE: '${UNITY_EDITOR_WINDOWS_BASE:-C:\Program Files\Unity\Hub\Editor}'
+      UNITY_HOST_PROJECT_ROOT: '${UNITY_HOST_PROJECT_ROOT:-D:\personal\unity\temporal-defenders}'
+    volumes:
+      # code-server state (settings, extensions, workspace default).
+      - ./config:/config
+      # Unity project, mounted read-write so edits made in the browser land on D:.
+      - type: bind
+        source: "${UNITY_PROJECT_HOST_PATH:-D:/personal/unity/temporal-defenders}"
+        target: "/projects/${UNITY_PROJECT_DIRNAME:-temporal-defenders}"
+      # Unity editor assemblies/analyzers referenced by the csproj files, copied
+      # out of the editor by scripts\sync-unity-refs.ps1 into ./unity-refs.
+      # UnityLinuxFix.targets rewrites the Windows HintPaths to
+      # /opt/unity/<version>/Editor/Data.
+      - type: bind
+        source: "${UNITY_REFS_HOST_PATH:-./unity-refs}"
+        target: /opt/unity
+        read_only: true
+    ports:
+      # Published on all interfaces, dual-stack (Docker Desktop binds "::", which also accepts IPv4).
+      # Do NOT prefix with 0.0.0.0 here: that makes Docker bind IPv4 only and http://localhost:8443
+      # fails in browsers/programs that resolve localhost to ::1.
+      # To restrict access to this PC only, change this to "127.0.0.1:${CODE_SERVER_PORT:-8443}:8443".
+      - "${CODE_SERVER_PORT:-8443}:8443"
+    restart: unless-stopped
