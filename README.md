@@ -34,9 +34,18 @@ Copy packaging from those repos into this store when you cut a release. See
 
 ## CI
 
-`.github/workflows/release.yml` validates `umbrel-app-store.yml`, every app manifest,
-and YAML parsing of all `docker-compose.yml` files. Full `docker compose config`
-is intentionally skipped because Umbrel injects `app_proxy`.
+`.github/workflows/release.yaml` is the single **Release** workflow for both
+projects:
+
+- **Automatic:** on pushes to `master` and pull requests, a `changes` job detects
+  which project changed with `dorny/paths-filter` — `excalidash-mcp/**` +
+  `excalidash-mcp-build/**` for `excalidash-mcp`, `unity-code-server/**` for
+  `unity-code-server`, and the workflow file itself for both. Test jobs run for the
+  affected project(s); on non-PR runs the multi-arch image is built and pushed to
+  `ghcr.io/<owner>/<project>`. Tag pushes (`v*`) build both projects.
+- **Manual:** **Actions → Release → Run workflow** and pick the `project` input —
+  `all`, `unity-code-server` or `excalidash-mcp`.
+- Pull requests run the test jobs only (no image push).
 
 ## Device Testing
 

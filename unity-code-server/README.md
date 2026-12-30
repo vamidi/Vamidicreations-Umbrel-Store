@@ -119,8 +119,9 @@ unity-code-server/
 ```
 
 The GitHub Actions workflow lives at the **repository root** in
-`.github/workflows/unity-code-server.yaml` (GitHub only runs workflows from the
-root `.github/workflows`), with build context `./unity-code-server`.
+`.github/workflows/release.yaml` (the shared **Release** workflow for both store
+projects; GitHub only runs workflows from the root `.github/workflows`), with build
+context `./unity-code-server`.
 
 ## Build the image
 
@@ -149,14 +150,27 @@ docker build `
 
 ## GitHub Actions
 
-The workflow at the repository root, `.github/workflows/unity-code-server.yaml`,
-builds, tests and publishes the image. It is path-filtered to
-`unity-code-server/**` and is separate from the store's `release.yaml`.
+The store's single **Release** workflow at `.github/workflows/release.yaml` builds,
+tests and publishes both projects (`excalidash-mcp` and `unity-code-server`).
 
-| Job | When | What it does |
-|---|---|---|
-| `test` — Build and smoke test | changes under `unity-code-server/**`, PRs, manual dispatch | builds the image for `linux/amd64` locally with Buildx (context `./unity-code-server`) and runs `unity-code-server/scripts/ci-smoke-test.sh`, which checks the baked tools (`dotnet`, `unity`, DotRush VSIX, `UnityLinuxFix.targets`, init script) and then starts a container to verify the init script installs DotRush, seeds `settings.json` and code-server answers with the `302 /login` redirect |
-| `docker` — Build and push image | pushes to `master`, tags `v*`, manual dispatch (skipped for PRs) | QEMU + Buildx multi-arch build (`linux/amd64,linux/arm64`) from `./unity-code-server`, logs in to `ghcr.io` with `GITHUB_TOKEN` and pushes `ghcr.io/<owner>/unity-code-server` with the tags below |
+Triggers:
+
+- **Push to `master` / pull requests** — the `changes` job detects which project
+  changed (`dorny/paths-filter`): changes under `unity-code-server/**` enable the
+  unity-code-server jobs, changes under `excalidash-mcp/**` or
+  `excalidash-mcp-build/**` enable the excalidash-mcp jobs, and a change to the
+  workflow file itself runs both. PRs run the test jobs only (no image push).
+- **Tags `v*`** — builds and pushes both projects with a semver tag.
+- **Manual (self-start)** — **Actions → Release → Run workflow** and choose the
+  `project` input: `all` (default), `unity-code-server` or `excalidash-mcp`.
+
+Jobs for this project:
+
+| Job | What it does |
+|---|---|
+| `changes` — Detect projects to build | decides which projects the run targets (manual input, changed files, or tag) |
+| `unity-code-server: Build and smoke test` | builds the image for `linux/amd64` locally with Buildx (context `./unity-code-server`) and runs `unity-code-server/scripts/ci-smoke-test.sh`, which checks the baked tools (`dotnet`, `unity`, DotRush VSIX, `UnityLinuxFix.targets`, init script) and then starts a container to verify the init script installs DotRush, seeds `settings.json` and code-server answers with the `302 /login` redirect |
+| `unity-code-server: Build and push image` | runs after the smoke test on non-PR runs: QEMU + Buildx multi-arch build (`linux/amd64,linux/arm64`) from `./unity-code-server`, logs in to `ghcr.io` with `GITHUB_TOKEN` and pushes `ghcr.io/<owner>/unity-code-server` with the tags below |
 
 Published tags (from `docker/metadata-action`):
 

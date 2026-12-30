@@ -6,16 +6,100 @@ on:
       - master
     tags:
       - "v*"
+    paths:
+      - "excalidash-mcp/**"
+      - "excalidash-mcp-build/**"
+      - "unity-code-server/**"
+      - ".github/workflows/release.yaml"
+  pull_request:
+    paths:
+      - "excalidash-mcp/**"
+      - "excalidash-mcp-build/**"
+      - "unity-code-server/**"
+      - ".github/workflows/release.yaml"
   workflow_dispatch:
+    inputs:
+      project:
+        description: "Project(s) to build and push"
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - unity-code-server
+          - excalidash-mcp
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  pull-requests: read
+
 jobs:
-  test:
-    name: Build and test
+  changes:
+    name: Detect projects to build
     runs-on: ubuntu-latest
+    outputs:
+      excalidash: ${{ steps.decide.outputs.excalidash }}
+      unity: ${{ steps.decide.outputs.unity }}
+
+    steps:
+      - name: Checkout
+        if: github.event_name != 'workflow_dispatch' && github.ref_type != 'tag'
+        uses: actions/checkout@v4
+
+      - name: Detect changed files
+        id: filter
+        if: github.event_name != 'workflow_dispatch' && github.ref_type != 'tag'
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            excalidash:
+              - 'excalidash-mcp/**'
+              - 'excalidash-mcp-build/**'
+            unity:
+              - 'unity-code-server/**'
+            workflow:
+              - '.github/workflows/release.yaml'
+
+      - name: Decide projects
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          PROJECT: ${{ inputs.project }}
+          EXC_CHANGED: ${{ steps.filter.outputs.excalidash }}
+          UNITY_CHANGED: ${{ steps.filter.outputs.unity }}
+          WORKFLOW_CHANGED: ${{ steps.filter.outputs.workflow }}
+        run: |
+          set -euo pipefail
+          exc=false
+          unity=false
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            case "${PROJECT:-all}" in
+              all) exc=true; unity=true ;;
+              excalidash-mcp) exc=true ;;
+              unity-code-server) unity=true ;;
+              *) echo "Unknown project input: ${PROJECT}" >&2; exit 1 ;;
+            esac
+          elif [ "$REF_TYPE" = "tag" ]; then
+            exc=true
+            unity=true
+          else
+            if [ "$EXC_CHANGED" = "true" ] || [ "$WORKFLOW_CHANGED" = "true" ]; then exc=true; fi
+            if [ "$UNITY_CHANGED" = "true" ] || [ "$WORKFLOW_CHANGED" = "true" ]; then unity=true; fi
+          fi
+          echo "excalidash=$exc" >> "$GITHUB_OUTPUT"
+          echo "unity=$unity" >> "$GITHUB_OUTPUT"
+          echo "Projects to build -> excalidash-mcp: $exc | unity-code-server: $unity"
+
+  excalidash-test:
+    name: "excalidash-mcp: Build and test"
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.excalidash == 'true'
 
     steps:
       - name: Checkout
@@ -36,10 +120,11 @@ jobs:
         working-directory: excalidash-mcp-build
         run: npm test
 
-  docker:
-    name: Build and push image
+  excalidash-docker:
+    name: "excalidash-mcp: Build and push image"
     runs-on: ubuntu-latest
-    needs: test
+    needs: [changes, excalidash-test]
+    if: ${{ !cancelled() && needs.changes.outputs.excalidash == 'true' && needs.excalidash-test.result == 'success' && github.event_name != 'pull_request' }}
     permissions:
       contents: read
       packages: write
@@ -77,6 +162,81 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: ./excalidash-mcp-build
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  unity-test:
+    name: "unity-code-server: Build and smoke test"
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.unity == 'true'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build image (amd64, local)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./unity-code-server
+          load: true
+          platforms: linux/amd64
+          tags: unity-code-server:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test image
+        run: bash unity-code-server/scripts/ci-smoke-test.sh unity-code-server:ci
+
+  unity-docker:
+    name: "unity-code-server: Build and push image"
+    runs-on: ubuntu-latest
+    needs: [changes, unity-test]
+    if: ${{ !cancelled() && needs.changes.outputs.unity == 'true' && needs.unity-test.result == 'success' && github.event_name != 'pull_request' }}
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          # Keep the published package name stable across repository renames;
+          # Umbrel manifests would pull ghcr.io/<owner>/unity-code-server.
+          images: ghcr.io/${{ github.repository_owner }}/unity-code-server
+          tags: |
+            type=semver,pattern={{version}}
+            type=sha,format=short
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: ./unity-code-server
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
