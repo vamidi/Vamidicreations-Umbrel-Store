@@ -13,8 +13,8 @@ Store URL:
 | Field | Value |
 |-------|-------|
 | Store id | `vamidicreations` |
-| Apps | `vamidicreations-excalidash-mcp` |
-| Published ports | `vamidicreations-excalidash-mcp` -> `9003` |
+| Apps | `vamidicreations-excalidash-mcp`, `vamidicreations-unity-code-server` |
+| Published ports | `vamidicreations-excalidash-mcp` -> `9004`, `vamidicreations-unity-code-server` -> `8443` |
 
 Per Umbrel community store rules, each app folder name must match its
 `umbrel-app.yml` `id`, and each `id` must start with the store id (`vamidicreations-`).
@@ -26,12 +26,16 @@ are source/build folders and are ignored by Umbrel.
 - `vamidicreations-excalidash-mcp`: `ghcr.io/vamidi/excalidash-mcp` and `nginx:alpine` must be
   anonymously pullable by the Umbrel host. ExcaliDash 0.6.0 or later is required for the API key
   endpoints, and the API key needs the `Read drawings` and `Write drawings` scopes.
+- `vamidicreations-unity-code-server`: `ghcr.io/vamidi/unity-code-server` must be anonymously
+  pullable by the Umbrel host. A Unity Editor licence is only needed if you use the Unity CLI to
+  create/open Unity projects inside the container.
 
 ## Packaging
 
 | App folder | Manifest + compose | Image built from |
 |------------|--------------------|------------------|
 | `vamidicreations-excalidash-mcp/` | Umbrel app package (nginx auth/status sidecar + `server`) | `excalidash-mcp-build/` by `.github/workflows/release.yaml` (`ghcr.io/vamidi/excalidash-mcp:sha-07b8720`) |
+| `vamidicreations-unity-code-server/` | Umbrel app package (`server` only, `/config` + `/projects` volumes) | `unity-code-server/` by `.github/workflows/release.yaml` (`ghcr.io/vamidi/unity-code-server:sha-4d12e13`) |
 
 ## CI
 
@@ -40,8 +44,9 @@ projects:
 
 - **Automatic:** on pushes to `master` and pull requests, a `changes` job detects
   which project changed with `dorny/paths-filter` — `vamidicreations-excalidash-mcp/**` +
-  `excalidash-mcp-build/**` for `excalidash-mcp`, `unity-code-server/**` for
-  `unity-code-server`, and the workflow file itself for both. Test jobs run for the
+  `excalidash-mcp-build/**` for `excalidash-mcp`, `unity-code-server/**` +
+  `vamidicreations-unity-code-server/**` for `unity-code-server`, and the workflow file
+  itself for both. Test jobs run for the
   affected project(s); on non-PR runs the multi-arch image is built and pushed to
   `ghcr.io/<owner>/<project>`. Tag pushes (`v*`) build both projects.
 - **Manual:** **Actions → Release → Run workflow** and pick the `project` input —

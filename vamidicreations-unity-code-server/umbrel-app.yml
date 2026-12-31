@@ -1,0 +1,67 @@
+manifestVersion: 1
+id: vamidicreations-unity-code-server
+storage:
+  dataRoot: data
+folderAccess:
+  - id: projects
+    name: Projects folder
+    note: Folder with your Unity or C# projects, visible inside code-server at /projects.
+    mounts:
+      - service: server
+        targetPath: /projects
+category: developer
+name: Unity Code Server
+version: "1.0.0"
+tagline: VS Code in your browser with C#, .NET and Unity tooling
+description: >-
+  Unity Code Server is code-server (VS Code in the browser) packaged with tools
+  for C# and Unity development: .NET SDK 10, the DotRush C# language server
+  (IntelliSense, navigation, diagnostics, formatting) and the Unity CLI.
+
+
+  Open the app in your browser and sign in with the password shown in this
+  app's settings in umbrelOS (Default credentials). Your workspace is the
+  projects folder, shown in the editor as /projects; settings and installed
+  extensions live in /config. Both survive restarts and updates.
+
+
+  SETUP INSTRUCTIONS
+
+
+  1. Install the app and open it. When code-server asks for a password, enter
+  the one shown under Default credentials in this app's settings in umbrelOS.
+
+
+  2. Put your C# or Unity project in the projects folder (/projects inside the
+  editor). By default it lives in this app's data folder; you can also pick a
+  folder on your Umbrel under this app's settings.
+
+
+  3. C# support loads automatically: DotRush discovers .sln, .slnx and .slnf
+  files under the workspace. The integrated terminal has dotnet, the Unity CLI
+  and code-server. A Unity project generated on Windows can be edited as files,
+  but its UnityEngine references resolve only when the matching editor
+  assemblies are mounted; for full Unity projects, create or open the project
+  with the Unity CLI inside the container (Unity Editor commands need your
+  Unity account and licence).
+
+
+  The editor terminal can reach the app's data and mounted folders, so keep the
+  password private.
+releaseNotes: >-
+  First Umbrel package: code-server 4.151.0 with .NET SDK 10.0.405, DotRush
+  26.11.307 and Unity CLI 1.4.0.
+developer: vamidi
+website: https://github.com/vamidi/Vamidicreations-Umbrel-Store
+dependencies: []
+repo: https://github.com/vamidi/Vamidicreations-Umbrel-Store
+support: https://github.com/vamidi/Vamidicreations-Umbrel-Store/issues
+port: 8443
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+deterministicPassword: true
+submitter: vamidi
+submission: https://github.com/vamidi/Vamidicreations-Umbrel-Store
+permissions: []

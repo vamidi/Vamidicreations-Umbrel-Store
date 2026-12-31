@@ -158,10 +158,11 @@ tests and publishes both projects (`excalidash-mcp` and `unity-code-server`).
 Triggers:
 
 - **Push to `master` / pull requests** — the `changes` job detects which project
-  changed (`dorny/paths-filter`): changes under `unity-code-server/**` enable the
-  unity-code-server jobs, changes under `vamidicreations-excalidash-mcp/**` or
-  `excalidash-mcp-build/**` enable the excalidash-mcp jobs, and a change to the
-  workflow file itself runs both. PRs run the test jobs only (no image push).
+  changed (`dorny/paths-filter`): changes under `unity-code-server/**` or
+  `vamidicreations-unity-code-server/**` enable the unity-code-server jobs, changes
+  under `vamidicreations-excalidash-mcp/**` or `excalidash-mcp-build/**` enable the
+  excalidash-mcp jobs, and a change to the workflow file itself runs both. PRs run
+  the test jobs only (no image push).
 - **Tags `v*`** — builds and pushes both projects with a semver tag.
 - **Manual (self-start)** — **Actions → Release → Run workflow** and choose the
   `project` input: `all` (default), `unity-code-server` or `excalidash-mcp`.
@@ -192,6 +193,21 @@ Notes:
   `bash unity-code-server/scripts/ci-smoke-test.sh unity-code-server:latest` (or from
   this folder `bash scripts/ci-smoke-test.sh unity-code-server:latest`; on Windows use
   Git Bash with `MSYS_NO_PATHCONV=1`).
+
+## Umbrel package
+
+The store's `vamidicreations-unity-code-server/` folder packages this image for
+Umbrel (pinned to `ghcr.io/vamidi/unity-code-server:sha-4d12e13`):
+
+- `app_proxy` → `vamidicreations-unity-code-server_server_1:8443`
+- `${APP_DATA_DIR}/data/config` → `/config` (code-server settings, extensions, caches)
+  and `${APP_DATA_DIR}/data/projects` → `/projects` (workspace, also selectable as a
+  folder in umbrelOS app settings)
+- `PASSWORD=${APP_PASSWORD}` (shown in Umbrel's Default credentials),
+  `DEFAULT_WORKSPACE=/projects`, `UNITY_PROJECT_MOUNT=/projects`, `PUID`/`PGID` 1000
+- because `/projects` starts without the TemporalDefenders project, the init script
+  seeds `settings.generic.json` and DotRush auto-discovers `.sln`/`.slnx`/`.slnf`
+  under the workspace
 
 ## Run it
 

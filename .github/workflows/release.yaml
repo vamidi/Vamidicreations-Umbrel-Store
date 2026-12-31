@@ -10,12 +10,14 @@ on:
       - "vamidicreations-excalidash-mcp/**"
       - "excalidash-mcp-build/**"
       - "unity-code-server/**"
+      - "vamidicreations-unity-code-server/**"
       - ".github/workflows/release.yaml"
   pull_request:
     paths:
       - "vamidicreations-excalidash-mcp/**"
       - "excalidash-mcp-build/**"
       - "unity-code-server/**"
+      - "vamidicreations-unity-code-server/**"
       - ".github/workflows/release.yaml"
   workflow_dispatch:
     inputs:
@@ -61,6 +63,7 @@ jobs:
               - 'excalidash-mcp-build/**'
             unity:
               - 'unity-code-server/**'
+              - 'vamidicreations-unity-code-server/**'
             workflow:
               - '.github/workflows/release.yaml'
 

@@ -23,7 +23,7 @@ description: >-
   ExcaliDash under Settings > API Keys). ExcaliDash 0.6.0 or later is required.
 
 
-  2. Point your MCP client at http://umbrel.local:9003/mcp with the header
+  2. Point your MCP client at http://umbrel.local:9004/mcp with the header
   Authorization: Bearer <token>. Clients that cannot send headers can append
   ?token=<token> to the URL instead. The token is the password shown in this
   app's settings in umbrelOS (Default credentials, username mcp).
@@ -34,7 +34,7 @@ description: >-
 
 
   The MCP endpoint does not require the Umbrel login; it is protected by the
-  app token above. The app page on port 9003 stays behind your Umbrel login and
+  app token above. The app page on port 9004 stays behind your Umbrel login and
   shows the server status and endpoint.
 releaseNotes: >-
   First Umbrel package of ExcaliDash MCP 0.4.0 (image tag sha-07b8720): nginx
@@ -45,7 +45,7 @@ website: https://github.com/vamidi/Vamidicreations-Umbrel-Store
 dependencies: []
 repo: https://github.com/vamidi/Vamidicreations-Umbrel-Store
 support: https://github.com/vamidi/Vamidicreations-Umbrel-Store/issues
-port: 9003
+port: 9004
 gallery: []
 path: ""
 defaultUsername: mcp
