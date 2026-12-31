@@ -121,6 +121,7 @@ ENV CustomAfterMicrosoftCommonTargets=/opt/unity-linux/UnityLinuxFix.targets \
 
 COPY docker/UnityLinuxFix.targets /opt/unity-linux/UnityLinuxFix.targets
 COPY docker/defaults/settings.json /opt/code-server/defaults/settings.json
+COPY docker/defaults/settings.generic.json /opt/code-server/defaults/settings.generic.json
 COPY docker/custom-cont-init.d/50-unity-code-server /custom-cont-init.d/50-unity-code-server
 RUN chmod 755 /custom-cont-init.d/50-unity-code-server
 

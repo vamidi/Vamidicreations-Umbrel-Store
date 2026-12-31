@@ -11,6 +11,7 @@ set -euo pipefail
 BAKED_DIR="${CODE_SERVER_BAKED_DIR:-/opt/code-server/extensions}"
 EXTENSIONS_DIR="/config/extensions"
 SETTINGS_TEMPLATE="/opt/code-server/defaults/settings.json"
+SETTINGS_GENERIC_TEMPLATE="/opt/code-server/defaults/settings.generic.json"
 SETTINGS_FILE="/config/data/User/settings.json"
 PROJECT_MOUNT="${UNITY_PROJECT_MOUNT:-/projects/temporal-defenders}"
 DOTRUSH_VERSION="${DOTRUSH_VERSION:-26.11.307}"
@@ -32,9 +33,19 @@ echo "[unity-code-server] preparing /config"
 as_abc mkdir -p "$EXTENSIONS_DIR" /config/data/User /config/workspace
 
 # 1. Seed settings.json only when it does not exist yet.
+#    The TemporalDefenders project list is used only when that project is actually
+#    mounted at PROJECT_MOUNT (or when explicitly requested). Everywhere else - for
+#    example the Umbrel package where /projects starts empty - the generic template
+#    is seeded and DotRush auto-discovers .sln/.slnf/.slnx files under the workspace.
 if [ ! -f "$SETTINGS_FILE" ]; then
-    echo "[unity-code-server] seeding settings.json for project mount: $PROJECT_MOUNT"
-    sed "s|__UNITY_PROJECT_MOUNT__|${PROJECT_MOUNT}|g" "$SETTINGS_TEMPLATE" \
+    settings_template="$SETTINGS_TEMPLATE"
+    if [ "${UNITY_SETTINGS_PROFILE:-auto}" = "generic" ] || [ ! -f "${PROJECT_MOUNT}/TemporalDefenders.Core.csproj" ]; then
+        if [ -f "$SETTINGS_GENERIC_TEMPLATE" ]; then
+            settings_template="$SETTINGS_GENERIC_TEMPLATE"
+        fi
+    fi
+    echo "[unity-code-server] seeding settings.json from $(basename "$settings_template") for project mount: $PROJECT_MOUNT"
+    sed "s|__UNITY_PROJECT_MOUNT__|${PROJECT_MOUNT}|g" "$settings_template" \
         | as_abc tee "$SETTINGS_FILE" >/dev/null
 fi
 

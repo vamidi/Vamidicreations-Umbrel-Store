@@ -28,6 +28,7 @@ docker run --rm --entrypoint /bin/sh "$IMAGE" -c '
     unity --version 2>&1 | tail -n 1
     test -f /opt/unity-linux/UnityLinuxFix.targets
     test -f /opt/code-server/defaults/settings.json
+    test -f /opt/code-server/defaults/settings.generic.json
     test -x /custom-cont-init.d/50-unity-code-server
     bash -n /custom-cont-init.d/50-unity-code-server
     ls /opt/code-server/extensions/nromanov.dotrush-*.vsix >/dev/null
@@ -60,7 +61,7 @@ echo "code-server login redirect OK (HTTP ${code})"
 docker exec "$CONTAINER" sh -c '
     set -eu
     test -f /config/data/User/settings.json
-    grep -q "dotrush.roslyn.projectOrSolutionFiles" /config/data/User/settings.json
+    grep -q "dotrush.roslyn.restoreProjectsBeforeLoading" /config/data/User/settings.json
     ls /config/extensions | grep -q "nromanov.dotrush"
 '
 echo "bundled DotRush extension and settings seeded OK"
