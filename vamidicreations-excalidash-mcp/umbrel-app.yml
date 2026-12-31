@@ -4,8 +4,9 @@ storage:
   dataRoot: data
 category: ai
 name: ExcaliDash MCP
-version: "0.4.0"
 tagline: Let AI assistants read and edit your ExcaliDash drawings
+icon: https://raw.githubusercontent.com/vamidi/Vamidicreations-Umbrel-Store/master/vamidicreations-excalidash-mcp/icon.png
+version: "0.4.0"
 description: >-
   ExcaliDash MCP is a Model Context Protocol server that lets AI agents list,
   read, summarize and edit drawings on a self-hosted ExcaliDash instance. It

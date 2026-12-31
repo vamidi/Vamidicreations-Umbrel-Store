@@ -11,8 +11,9 @@ folderAccess:
         targetPath: /projects
 category: developer
 name: Unity Code Server
-version: "1.0.0"
 tagline: VS Code in your browser with C#, .NET and Unity tooling
+icon: https://raw.githubusercontent.com/vamidi/Vamidicreations-Umbrel-Store/master/vamidicreations-unity-code-server/icon.png
+version: "1.0.0"
 description: >-
   Unity Code Server is code-server (VS Code in the browser) packaged with tools
   for C# and Unity development: .NET SDK 10, the DotRush C# language server
