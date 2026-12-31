@@ -157,7 +157,7 @@ Triggers:
 
 - **Push to `master` / pull requests** — the `changes` job detects which project
   changed (`dorny/paths-filter`): changes under `unity-code-server/**` enable the
-  unity-code-server jobs, changes under `excalidash-mcp/**` or
+  unity-code-server jobs, changes under `vamidicreations-excalidash-mcp/**` or
   `excalidash-mcp-build/**` enable the excalidash-mcp jobs, and a change to the
   workflow file itself runs both. PRs run the test jobs only (no image push).
 - **Tags `v*`** — builds and pushes both projects with a semver tag.

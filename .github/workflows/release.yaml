@@ -7,13 +7,13 @@ on:
     tags:
       - "v*"
     paths:
-      - "excalidash-mcp/**"
+      - "vamidicreations-excalidash-mcp/**"
       - "excalidash-mcp-build/**"
       - "unity-code-server/**"
       - ".github/workflows/release.yaml"
   pull_request:
     paths:
-      - "excalidash-mcp/**"
+      - "vamidicreations-excalidash-mcp/**"
       - "excalidash-mcp-build/**"
       - "unity-code-server/**"
       - ".github/workflows/release.yaml"
@@ -57,7 +57,7 @@ jobs:
         with:
           filters: |
             excalidash:
-              - 'excalidash-mcp/**'
+              - 'vamidicreations-excalidash-mcp/**'
               - 'excalidash-mcp-build/**'
             unity:
               - 'unity-code-server/**'

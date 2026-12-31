@@ -13,24 +13,25 @@ Store URL:
 | Field | Value |
 |-------|-------|
 | Store id | `vamidicreations` |
-| Apps | `excalidash-mcp` |
-| Published ports | `excalidash-mcp` -> `8080` |
+| Apps | `vamidicreations-excalidash-mcp` |
+| Published ports | `vamidicreations-excalidash-mcp` -> `9003` |
 
 Per Umbrel community store rules, each app folder name must match its
-`umbrel-app.yml` `id`, and each `id` must start with the store id.
+`umbrel-app.yml` `id`, and each `id` must start with the store id (`vamidicreations-`).
+Folders without an `umbrel-app.yml` (`excalidash-mcp-build/`, `unity-code-server/`)
+are source/build folders and are ignored by Umbrel.
 
 ## Install Prerequisites
 
-- `excalidash-mcp`: `ghcr.io/vamidi/excalidash-mcp` must be public or otherwise anonymously pullable by the Umbrel host.
+- `vamidicreations-excalidash-mcp`: `ghcr.io/vamidi/excalidash-mcp` and `nginx:alpine` must be
+  anonymously pullable by the Umbrel host. ExcaliDash 0.6.0 or later is required for the API key
+  endpoints, and the API key needs the `Read drawings` and `Write drawings` scopes.
 
-## Packaging Source Repos
+## Packaging
 
-| App folder | Packaging + CI + image builds |
-|------------|-------------------------------|
-| `hexcalidash-mcp/` | [vamidi/ghcr.io/vamidi/excalidash-mcp:sha-4daa88e](https://github.com/vamidi/excalidash-mcp) |
-
-Copy packaging from those repos into this store when you cut a release. See
-`docs/RELEASE_CHECKLIST.md`.
+| App folder | Manifest + compose | Image built from |
+|------------|--------------------|------------------|
+| `vamidicreations-excalidash-mcp/` | Umbrel app package (nginx auth/status sidecar + `server`) | `excalidash-mcp-build/` by `.github/workflows/release.yaml` (`ghcr.io/vamidi/excalidash-mcp:sha-07b8720`) |
 
 ## CI
 
@@ -38,7 +39,7 @@ Copy packaging from those repos into this store when you cut a release. See
 projects:
 
 - **Automatic:** on pushes to `master` and pull requests, a `changes` job detects
-  which project changed with `dorny/paths-filter` — `excalidash-mcp/**` +
+  which project changed with `dorny/paths-filter` — `vamidicreations-excalidash-mcp/**` +
   `excalidash-mcp-build/**` for `excalidash-mcp`, `unity-code-server/**` for
   `unity-code-server`, and the workflow file itself for both. Test jobs run for the
   affected project(s); on non-PR runs the multi-arch image is built and pushed to
