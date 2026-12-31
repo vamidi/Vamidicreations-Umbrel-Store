@@ -14,7 +14,7 @@ Store URL:
 |-------|-------|
 | Store id | `vamidicreations` |
 | Apps | `vamidicreations-excalidash-mcp`, `vamidicreations-unity-code-server` |
-| Published ports | `vamidicreations-excalidash-mcp` -> `9004`, `vamidicreations-unity-code-server` -> `8443` |
+| Published ports | `vamidicreations-excalidash-mcp` -> `9003`, `vamidicreations-unity-code-server` -> `8443` |
 
 Per Umbrel community store rules, each app folder name must match its
 `umbrel-app.yml` `id`, and each `id` must start with the store id (`vamidicreations-`).
